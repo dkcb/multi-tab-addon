@@ -1,0 +1,29 @@
+:root {
+  --bg: #1c1b22; --fg: #fbfbfe; --muted: #8f8f9d;
+  --strip: #0f0e14; --tab: #2b2a33; --tab-active: #42414d; --accent: #0df;
+}
+@media (prefers-color-scheme: light) {
+  :root { --bg: #f9f9fb; --fg: #15141a; --muted: #777; --strip: #e3e3e8; --tab: #fff; --tab-active: #d6e6f7; --accent: #06c; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+#strip { display: flex; align-items: stretch; gap: 4px; padding: 6px 8px; background: var(--strip);
+  border-bottom: 1px solid var(--tab); overflow-x: auto; }
+#innerTabs { display: flex; gap: 4px; flex: 1; min-width: 0; }
+.itab { display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--tab);
+  border-radius: 6px 6px 0 0; cursor: pointer; max-width: 220px; white-space: nowrap;
+  overflow: hidden; border: 1px solid transparent; border-bottom: none; }
+.itab:hover { border-color: var(--accent); }
+.itab.active { background: var(--tab-active); font-weight: 600; }
+.itab img { width: 16px; height: 16px; flex: none; }
+.itab .t { overflow: hidden; text-overflow: ellipsis; }
+.itab .c { color: var(--muted); font-size: 11px; }
+.itab.folder { border-top: 2px solid var(--accent); }
+#strip button { background: var(--tab); color: var(--fg); border: 1px solid var(--muted);
+  border-radius: 6px; cursor: pointer; padding: 4px 10px; flex: none; }
+#strip button:hover { border-color: var(--accent); }
+#content { padding: 40px; text-align: center; }
+#crumb { color: var(--muted); font-size: 13px; }
+#title { font-size: 40px; margin: 10px 0 4px; }
+#stats { color: var(--muted); }
+.hint { max-width: 480px; margin: 30px auto; color: var(--muted); }

@@ -1,0 +1,38 @@
+/* TabForest companion userChrome.css
+ * Merges the navigation/address bar into the tab-strip row:
+ * tabs use the left side, a compact URL bar sits on the right.
+ * Enable with pref: toolkit.legacyUserProfileCustomizations.stylesheets = true
+ */
+
+:root {
+  --uc-navbar-width: 32vw;      /* width of the compact address-bar area */
+  --uc-toolbar-height: 40px;
+  --uc-wincontrols-width: 140px; /* space kept for minimize/maximize/close */
+}
+
+/* Tabs use the left side; reserve the right side for the nav bar
+   (window controls stay at the far right edge). */
+#tabbrowser-tabs {
+  margin-right: var(--uc-navbar-width) !important;
+}
+
+/* Lift the nav bar up into the tab row, right side, before window controls */
+#nav-bar {
+  margin-top: calc(-1 * var(--uc-toolbar-height)) !important;
+  margin-left: calc(100vw - var(--uc-navbar-width) - var(--uc-wincontrols-width)) !important;
+  margin-right: var(--uc-wincontrols-width) !important;
+  height: var(--uc-toolbar-height) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Keep things usable when the URL bar is focused (it can pop wider) */
+#urlbar-container {
+  min-width: 120px !important;
+}
+
+/* Slightly tighten the toolbar so the row stays one tab tall */
+#nav-bar .toolbarbutton-1 {
+  padding: 0 2px !important;
+}

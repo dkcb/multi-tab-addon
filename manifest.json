@@ -1,0 +1,23 @@
+{
+  "manifest_version": 2,
+  "name": "TabForest (prototype)",
+  "version": "0.1.0",
+  "description": "Organize tabs into folders/subfolders and switch whole workspaces with one click.",
+  "permissions": ["tabs", "tabHide", "tabGroups", "sessions", "storage", "menus"],
+  "background": { "scripts": ["background.js"] },
+  "browser_action": {
+    "default_popup": "sidebar/index.html?popup=1",
+    "default_title": "TabForest"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["bar/bar.js"],
+      "css": ["bar/bar.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": { "id": "tabforest-prototype@example.org", "strict_min_version": "139.0" }
+  }
+}

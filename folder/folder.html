@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="folder.css">
+</head>
+<body>
+  <div id="strip">
+    <button id="upBtn" title="Go up one level">⬆ up</button>
+    <div id="innerTabs"></div>
+    <button id="newTabBtn" title="New tab in this folder">＋</button>
+    <button id="newFolderBtn" title="New subfolder">＋📁</button>
+  </div>
+  <div id="content">
+    <div id="crumb"></div>
+    <h1 id="title"></h1>
+    <p id="stats"></p>
+    <p class="hint">This folder is a tab. The bar above is its own tab strip — click a sub-tab to open it, click a 📁 sub-tab to go one level deeper (recursion), or ⬆ to go up.</p>
+  </div>
+  <script src="folder.js"></script>
+</body>
+</html>

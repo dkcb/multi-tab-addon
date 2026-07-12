@@ -1,0 +1,35 @@
+:root {
+  --bg: #1c1b22; --fg: #fbfbfe; --muted: #8f8f9d;
+  --row-hover: #2b2a33; --accent: #0df; --active-bg: #2f4f6f;
+}
+@media (prefers-color-scheme: light) {
+  :root { --bg: #fff; --fg: #15141a; --muted: #777; --row-hover: #eee; --accent: #06c; --active-bg: #d6e6f7; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 13px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+#toolbar { display: flex; gap: 6px; padding: 6px; border-bottom: 1px solid var(--row-hover); }
+#toolbar button { flex: 1; padding: 4px 6px; background: var(--row-hover); color: var(--fg);
+  border: 1px solid var(--muted); border-radius: 4px; cursor: pointer; }
+#toolbar button:hover { border-color: var(--accent); }
+#tree { padding: 4px 0; overflow-y: auto; height: calc(100vh - 80px); }
+.row { display: flex; align-items: center; gap: 5px; padding: 3px 6px; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row:hover { background: var(--row-hover); }
+.row.activeTab { background: var(--active-bg); }
+.row.activeGroup > .ftitle { color: var(--accent); font-weight: 600; }
+.row.dragover { outline: 2px solid var(--accent); outline-offset: -2px; }
+.twisty { width: 14px; text-align: center; color: var(--muted); flex: none; }
+.ficon { flex: none; }
+.ftitle { flex: 1; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.count { color: var(--muted); font-size: 11px; flex: none; }
+.switchBtn, .rowBtn { flex: none; background: none; border: none; color: var(--muted);
+  cursor: pointer; font-size: 12px; padding: 0 3px; visibility: hidden; }
+.row:hover .switchBtn, .row:hover .rowBtn { visibility: visible; }
+.switchBtn:hover, .rowBtn:hover { color: var(--accent); }
+.favicon { width: 14px; height: 14px; flex: none; }
+.ttitle { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.hiddenTab .ttitle { color: var(--muted); font-style: italic; }
+html.popup body { width: 340px; }
+html.popup #tree { height: 400px; }
+#hint { position: fixed; bottom: 0; left: 0; right: 0; padding: 5px 8px; font-size: 11px;
+  color: var(--muted); border-top: 1px solid var(--row-hover); background: var(--bg); }
