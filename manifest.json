@@ -5,9 +5,20 @@
   "description": "Organize tabs into folders/subfolders and switch whole workspaces with one click.",
   "permissions": ["tabs", "tabHide", "tabGroups", "sessions", "storage", "menus"],
   "background": { "scripts": ["background.js"] },
+  "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
+    "96": "icon-96.png"
+  },
   "browser_action": {
     "default_popup": "sidebar/index.html?popup=1",
-    "default_title": "TabForest"
+    "default_title": "TabForest",
+    "default_icon": {
+      "16": "icon-16.png",
+      "32": "icon-32.png",
+      "48": "icon-48.png"
+    }
   },
   "content_scripts": [
     {
@@ -18,6 +29,15 @@
     }
   ],
   "browser_specific_settings": {
-    "gecko": { "id": "tabforest-prototype@example.org", "strict_min_version": "139.0" }
+    "gecko": {
+      "id": "tabforest-prototype@example.org",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
+    }
   }
 }

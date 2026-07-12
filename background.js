@@ -78,8 +78,12 @@ function isFolderTab(tabId) {
   return Object.values(state.folderTabs).includes(tabId);
 }
 
+function isInternalTab(tab) {
+  return tab.url && tab.url.startsWith(browser.runtime.getURL(''));
+}
+
 function ungroupedTabs(allTabs) {
-  return allTabs.filter(t => !isFolderTab(t.id) &&
+  return allTabs.filter(t => !isFolderTab(t.id) && !isInternalTab(t) &&
     (!state.tabFolder[t.id] || !state.folders[state.tabFolder[t.id]]));
 }
 
@@ -103,6 +107,7 @@ async function applyVisibility(windowId) {
       if (t.pinned || t.active) { allowed.add(t.id); continue; }
       if (rootFT.has(t.id)) { allowed.add(t.id); continue; }
       if (isFolderTab(t.id)) continue; // nested folder tabs stay out of the strip
+      if (isInternalTab(t)) continue; // extension UI pages stay out of the strip
       if (!state.tabFolder[t.id] || !state.folders[state.tabFolder[t.id]]) { allowed.add(t.id); continue; }
       if (t.id === shown) allowed.add(t.id);
     }
@@ -381,8 +386,9 @@ browser.runtime.onConnect.addListener(port => {
       }
       case "reduceScope": {
         const p = state.pathByWindow[msg.windowId] || [];
-        state.pathByWindow[msg.windowId] = p.slice(0, Math.max(0, p.length - 1));
-        broadcast();
+        const np = p.slice(0, Math.max(0, p.length - 1));
+        state.pathByWindow[msg.windowId] = np;
+        await switchTo(np[np.length - 1] || null, msg.windowId);
         break;
       }
       case "activateSub": {
@@ -395,10 +401,10 @@ browser.runtime.onConnect.addListener(port => {
         break;
       }
       case "goUp": {
-        const f = msg.folderId ? state.folders[msg.folderId] : null;
         const p = state.pathByWindow[msg.windowId] || [];
-        state.pathByWindow[msg.windowId] = p.slice(0, Math.max(0, p.length - 1));
-        broadcast();
+        const np = p.slice(0, Math.max(0, p.length - 1));
+        state.pathByWindow[msg.windowId] = np;
+        await switchTo(np[np.length - 1] || null, msg.windowId);
         break;
       }
       case "activateTab": await browser.tabs.update(msg.tabId, { active: true }); break;
