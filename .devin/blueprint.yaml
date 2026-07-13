@@ -1,0 +1,19 @@
+initialize: |
+  npm install -g web-ext
+
+maintenance: |
+  # No package.json; web-ext is installed globally.
+
+knowledge:
+  - name: lint
+    contents: |
+      web-ext lint
+  - name: build
+    contents: |
+      web-ext build
+  - name: run
+    contents: |
+      web-ext run --target=firefox-desktop --firefox="C:\Program Files\Mozilla Firefox\firefox.exe"
+  - name: notes
+    contents: |
+      Firefox MV2 extension. Use about:debugging to get the temporary UUID.

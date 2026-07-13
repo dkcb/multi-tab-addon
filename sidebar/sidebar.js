@@ -4,6 +4,7 @@ const IS_POPUP = location.search.includes("popup");
 if (IS_POPUP) document.documentElement.classList.add("popup");
 
 const port = browser.runtime.connect();
+const EXT_BASE = browser.runtime.getURL('');
 let S = null;           // latest state snapshot from background
 let myWindowId = null;
 
@@ -29,8 +30,12 @@ function el(tag, cls, text) {
   return e;
 }
 
+function isInternalTab(tab) {
+  return tab.url && tab.url.startsWith(EXT_BASE);
+}
+
 function tabsOf(folderId) {
-  return S.tabs.filter(t => t.windowId === myWindowId && S.tabFolder[t.id] === folderId);
+  return S.tabs.filter(t => t.windowId === myWindowId && S.tabFolder[t.id] === folderId && !isInternalTab(t));
 }
 function subtreeCount(fid) {
   const f = S.folders[fid];
@@ -133,6 +138,7 @@ function render() {
 
   // Ungrouped section
   const ungrouped = S.tabs.filter(t => t.windowId === myWindowId &&
+    !isInternalTab(t) &&
     (!S.tabFolder[t.id] || !S.folders[S.tabFolder[t.id]]));
   const header = el("div", "row" + (activeFolder === null ? " activeGroup" : ""));
   header.append(el("span", "twisty", "•"), el("span", "ftitle", "Ungrouped"),

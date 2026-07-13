@@ -11,6 +11,7 @@
   window.__tabforestBar = true;
 
   const MAX_ROWS = 3;
+  const EXT_BASE = browser.runtime.getURL('');
   let S = null;
   let myWindowId = null;
   let myTabId = null;
@@ -41,9 +42,13 @@
     return bar;
   }
 
+  function isInternalTab(tab) {
+    return tab.url && tab.url.startsWith(EXT_BASE);
+  }
+
   function tabsOf(fid) {
     return S.tabs.filter(t => t.windowId === myWindowId && S.tabFolder[t.id] === fid &&
-      !Object.values(S.folderTabs).includes(t.id));
+      !Object.values(S.folderTabs).includes(t.id) && !isInternalTab(t));
   }
 
   function makeTabChip(t) {

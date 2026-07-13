@@ -2,6 +2,7 @@
 
 const FID = location.hash.slice(1);
 const port = browser.runtime.connect();
+const EXT_BASE = browser.runtime.getURL('');
 let S = null;
 let myWindowId = null;
 
@@ -35,10 +36,14 @@ function el(tag, cls, text) {
   return e;
 }
 
+function isInternalTab(tab) {
+  return tab.url && tab.url.startsWith(EXT_BASE);
+}
+
 function subtreeCount(fid) {
   const f = S.folders[fid];
   if (!f) return 0;
-  let n = S.tabs.filter(t => S.tabFolder[t.id] === fid).length;
+  let n = S.tabs.filter(t => S.tabFolder[t.id] === fid && !isInternalTab(t)).length;
   for (const c of f.children) n += subtreeCount(c);
   return n;
 }
@@ -59,7 +64,7 @@ function render() {
   document.getElementById("title").textContent = "📁 " + folder.title;
   document.getElementById("crumb").textContent = crumbPath(FID);
 
-  const direct = S.tabs.filter(t => t.windowId === myWindowId && S.tabFolder[t.id] === FID);
+  const direct = S.tabs.filter(t => t.windowId === myWindowId && S.tabFolder[t.id] === FID && !isInternalTab(t));
   document.getElementById("stats").textContent =
     `${direct.length} tab(s) here · ${folder.children.length} subfolder(s) · ${subtreeCount(FID)} tab(s) in subtree`;
 
