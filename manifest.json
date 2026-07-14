@@ -18,6 +18,15 @@
       "16": "icon-16.png",
       "32": "icon-32.png",
       "48": "icon-48.png"
+    },
+    "default_area": "navbar"
+  },
+  "commands": {
+    "_execute_browser_action": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y"
+      },
+      "description": "Open TabForest popup"
     }
   },
   "content_scripts": [
