@@ -94,22 +94,44 @@ function chainTo(folderId) {
   return out;
 }
 
-/* Native strip = root row: ungrouped tabs + one folder-tab per ROOT group,
- * plus the single grouped tab currently surfaced (shownSub). Everything else hidden. */
+/* Native strip shows one "surface" tab per active group: the active tab itself.
+ * Group root folder-tabs are hidden while a tab inside the group is active.
+ * Other root groups still show their folder-tabs, and ungrouped tabs remain. */
 async function applyVisibility(windowId) {
   opLock.held++;
   try {
     const allTabs = await browser.tabs.query({ windowId });
+    const activeTab = allTabs.find(t => t.active);
+    const activeFolderId = activeTab && state.tabFolder[activeTab.id] && state.folders[state.tabFolder[activeTab.id]]
+      ? state.tabFolder[activeTab.id]
+      : null;
+    if (activeFolderId) state.activeFolderByWindow[windowId] = activeFolderId;
+    else if (!state.activeFolderByWindow[windowId] && state.pathByWindow[windowId] && state.pathByWindow[windowId].length) {
+      // keep last active folder while a folder tab is still focused
+    } else {
+      state.activeFolderByWindow[windowId] = null;
+    }
+    const skipFolders = new Set();
+    if (activeFolderId) {
+      for (const fid of chainTo(activeFolderId)) skipFolders.add(fid);
+    }
+
     const rootFT = new Set(state.rootFolders.map(f => state.folderTabs[f]).filter(x => x != null));
-    const shown = state.shownSubByWindow[windowId];
+    const rootFolderOfTab = new Map();
+    for (const fid of state.rootFolders) {
+      const tid = state.folderTabs[fid];
+      if (tid) rootFolderOfTab.set(tid, fid);
+    }
+
     const allowed = new Set();
     for (const t of allTabs) {
       if (t.pinned || t.active) { allowed.add(t.id); continue; }
-      if (rootFT.has(t.id)) { allowed.add(t.id); continue; }
-      if (isFolderTab(t.id)) continue; // nested folder tabs stay out of the strip
-      if (isInternalTab(t)) continue; // extension UI pages stay out of the strip
+      const rootFid = rootFolderOfTab.get(t.id);
+      if (rootFid != null && !skipFolders.has(rootFid)) { allowed.add(t.id); continue; }
+      if (isFolderTab(t.id)) continue;
+      if (isInternalTab(t)) continue;
       if (!state.tabFolder[t.id] || !state.folders[state.tabFolder[t.id]]) { allowed.add(t.id); continue; }
-      if (t.id === shown) allowed.add(t.id);
+      // any other grouped tab is hidden; it will appear in the sub-level row
     }
     const toShow = allTabs.filter(t => allowed.has(t.id) && t.hidden).map(t => t.id);
     const toHide = allTabs.filter(t => !allowed.has(t.id) && !t.hidden && !t.pinned).map(t => t.id);
@@ -118,6 +140,7 @@ async function applyVisibility(windowId) {
       if (browser.tabs.ungroup) { try { await browser.tabs.ungroup(toHide); } catch (e) {} }
       await browser.tabs.hide(toHide);
     }
+    await mirrorNativeGroups(windowId, activeFolderId);
   } finally { opLock.held--; }
   broadcast();
 }
@@ -276,9 +299,6 @@ async function switchTo(folderId, windowId, activateTabId) {
       : ungroupedTabs(allTabs);
     const target = allTabs.filter(t => levelTabIds.includes(t.id)).concat(direct);
 
-    // 1. Show target tabs first (active tab can't be hidden, and we avoid a blank frame).
-    await browser.tabs.show(target.map(t => t.id));
-
     // 2. Activate: explicit request > remembered tab of the level > level's folder-tab > first.
     let toActivate = null;
     if (activateTabId != null) toActivate = target.find(t => t.id === activateTabId);
@@ -289,21 +309,12 @@ async function switchTo(folderId, windowId, activateTabId) {
     if (!toActivate) toActivate = target.find(t => t.active) || target[0];
     if (toActivate) await browser.tabs.update(toActivate.id, { active: true });
 
-    // 3. Hide everything else (skip pinned; tabs.hide skips ineligible ones itself).
-    //    Native groups must be dissolved before hiding their tabs.
-    const targetIds = new Set(target.map(t => t.id));
-    const toHide = allTabs.filter(t => !targetIds.has(t.id) && !t.pinned).map(t => t.id);
-    if (toHide.length) {
-      if (browser.tabs.ungroup) { try { await browser.tabs.ungroup(toHide); } catch (e) {} }
-      await browser.tabs.hide(toHide);
-    }
-
-    // 4. Mirror the incoming workspace's folders as native tab groups in the tab strip.
-    await mirrorNativeGroups(windowId, folderId);
-
+    // 3. Let applyVisibility surface only the active tab in the parent line and render the
+    //    bar rows for the rest of the tree; other tabs at the same level stay visible.
     state.activeFolderByWindow[windowId] = folderId || null;
+    state.pathByWindow[windowId] = chainTo(folderId);
+    await applyVisibility(windowId);
     scheduleSave();
-    broadcast();
   } finally {
     opLock.held--;
   }
@@ -357,13 +368,14 @@ browser.runtime.onConnect.addListener(port => {
       case "moveTabToFolder": {
         await moveTabToFolder(msg.tabId, msg.folderId);
         const t = await browser.tabs.get(msg.tabId).catch(() => null);
-        if (t && !t.hidden) await mirrorNativeGroups(t.windowId, state.activeFolderByWindow[t.windowId] ?? null);
+        if (t) await applyVisibility(t.windowId);
         break;
       }
       case "switchTo": await switchTo(msg.folderId, msg.windowId, msg.activateTabId); break;
       case "groupTabs": {
-        // Drop one tab onto another: both merge into a new group. Root groups
-        // become one folder-tab in the strip; deeper groups spawn a new row.
+        // Drop one tab onto another: both merge into a new group. The target tab
+        // becomes the active surface tab in the parent line; a new sub-level row
+        // appears with both tabs. Repeating inside a sub-level creates deeper layers.
         if (msg.targetTabId === msg.draggedTabId) break;
         const target = await browser.tabs.get(msg.targetTabId).catch(() => null);
         if (!target || isFolderTab(msg.targetTabId) || isFolderTab(msg.draggedTabId)) break;
@@ -373,9 +385,10 @@ browser.runtime.onConnect.addListener(port => {
         await moveTabToFolder(msg.targetTabId, fid);
         await moveTabToFolder(msg.draggedTabId, fid);
         if (!parent) await ensureFolderTab(fid, target.windowId);
+        state.activeFolderByWindow[target.windowId] = fid;
         state.pathByWindow[target.windowId] = chainTo(fid);
-        const act = (await browser.tabs.query({ windowId: target.windowId, active: true }))[0];
-        if (act && state.tabFolder[act.id]) state.shownSubByWindow[target.windowId] = act.id;
+        state.shownSubByWindow[target.windowId] = null;
+        await browser.tabs.update(msg.targetTabId, { active: true });
         await applyVisibility(target.windowId);
         break;
       }
@@ -440,8 +453,34 @@ browser.tabs.onRemoved.addListener(tabId => {
   broadcast();
 });
 
-for (const ev of ["onUpdated", "onActivated", "onMoved", "onAttached", "onDetached"]) {
+browser.tabs.onActivated.addListener(async ({ tabId, windowId }) => {
+  if (opLock.held) return;
+  const fid = state.tabFolder[tabId];
+  if (fid && state.folders[fid]) {
+    state.activeFolderByWindow[windowId] = fid;
+    state.pathByWindow[windowId] = chainTo(fid);
+    state.shownSubByWindow[windowId] = null;
+  } else if (isFolderTab(tabId)) {
+    const folderId = Object.entries(state.folderTabs).find(([, v]) => v === tabId)?.[0];
+    if (folderId) {
+      state.activeFolderByWindow[windowId] = folderId;
+      state.pathByWindow[windowId] = chainTo(folderId);
+      state.shownSubByWindow[windowId] = null;
+    }
+  } else {
+    state.activeFolderByWindow[windowId] = null;
+    state.pathByWindow[windowId] = [];
+    state.shownSubByWindow[windowId] = null;
+  }
+  await applyVisibility(windowId);
+});
+
+for (const ev of ["onUpdated", "onMoved", "onAttached", "onDetached"]) {
   browser.tabs[ev].addListener(() => broadcast());
 }
+
+browser.tabs.onUpdated.addListener((tabId, changeInfo) => {
+  if (changeInfo.title || changeInfo.url || changeInfo.favIconUrl) broadcast();
+});
 
 restore();
